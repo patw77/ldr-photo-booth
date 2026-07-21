@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Together — LDR Photo Booth</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">to<span>ge</span>ther</div>
+  <div class="tagline">a photo booth for two — no matter the distance</div>
+</header>
+
+<div id="camLive"><span class="cam-dot"></span> Your camera is live</div>
+<div id="toast"></div>
+
+<div class="screen active" id="screenConsent">
+  <div class="setup-card" style="max-width:480px;text-align:center;align-items:center;">
+    <h2>your privacy, always</h2>
+    <p style="font-size:.85rem;color:var(--muted);line-height:1.7;">
+      Together processes everything <strong>entirely in your browser</strong>.
+      Your photos and camera feed are never uploaded, stored, or sent to any server —
+      not even ours. Photos exist only in your device's memory for this session
+      and are <strong>permanently deleted</strong> the moment you close or refresh the tab.
+    </p>
+    <p style="font-size:.85rem;color:var(--muted);line-height:1.7;">
+      The only data that travels between you and your partner is your live camera
+      feed, sent directly peer-to-peer via an encrypted WebRTC connection.
+    </p>
+    <label style="display:flex;align-items:flex-start;gap:10px;font-size:.82rem;color:var(--ink);cursor:pointer;text-align:left;max-width:340px;">
+      <input type="checkbox" id="consentCheck" style="width:16px;height:16px;accent-color:var(--rose);flex-shrink:0;margin-top:2px;">
+      I understand my photos are not stored and will be deleted when I leave
+    </label>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">
+      By continuing you agree to our
+      <a href="terms.html" target="_blank" style="color:var(--rose);">Terms of Service</a>
+      and
+      <a href="privacy.html" target="_blank" style="color:var(--rose);">Privacy Policy</a>.
+    </p>
+    <button class="btn btn-primary" id="consentBtn" disabled>Continue →</button>
+  </div>
+</div>
+
+<div class="screen" id="screenSetup">
+  <div class="setup-card">
+    <h2>before you begin</h2>
+    <div class="field-row">
+      <div class="field">
+        <label>Your name</label>
+        <input id="setupNameL" placeholder="e.g. Pat" maxlength="18">
+      </div>
+      <div class="field">
+        <label>Their name</label>
+        <input id="setupNameR" placeholder="e.g. Kim" maxlength="18">
+      </div>
+    </div>
+    <div class="field">
+      <label>Time between shots</label>
+      <div class="interval-opts">
+        <button class="interval-btn active" data-val="3">3s</button>
+        <button class="interval-btn" data-val="6">6s</button>
+        <button class="interval-btn" data-val="9">9s</button>
+      </div>
+    </div>
+    <div id="setupStatus" class="status-bar">
+      <span class="sdot spin" id="setupDot"></span>
+      <span id="setupStatusText">Loading background removal model…</span>
+    </div>
+
+    <div class="btn-row" id="roomChoice">
+      <button class="btn btn-primary" id="createRoomBtn" disabled>Create room</button>
+      <button class="btn btn-secondary" id="joinRoomBtn" disabled>Join room</button>
+    </div>
+
+    <div class="field" id="joinRoomForm" style="display:none">
+      <label>Room code</label>
+      <input id="joinCodeInput" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:.2em;text-align:center;font-size:1rem;">
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="joinCancelBtn">← back</button>
+        <button class="btn btn-primary" id="joinConnectBtn">Connect</button>
+      </div>
+    </div>
+
+    <div id="roomStatus" class="status-bar" style="display:none">
+      <span class="sdot spin" id="roomDot"></span>
+      <span id="roomStatusText"></span>
+    </div>
+    <div class="room-code-display" id="roomCodeDisplay" style="display:none"></div>
+  </div>
+</div>
+
+<div class="screen" id="screenBooth">
+  <div class="booth-wrap">
+    <div id="peerStatusPill" style="display:none;font-size:.72rem;padding:4px 12px;border-radius:20px;background:#edf5ef;color:#5a8f6a;text-align:center;margin-bottom:8px;"></div>
+    <div class="booth-frame" id="boothFrame">
+      <div class="ph" id="phL"><span>Your camera</span></div>
+      <div class="ph" id="phR"><span id="phRText">Their camera</span></div>
+      <canvas id="boothCanvas"></canvas>
+      <div class="lbl" id="lblL">You</div>
+      <div class="lbl" id="lblR">Them</div>
+      <div class="cdo" id="cdo"><div class="cdn" id="cdn">3</div></div>
+      <div class="flash" id="flash"></div>
+      <div id="renderingOverlay" style="display:none;position:absolute;inset:0;background:rgba(255,255,255,0.92);z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:14px;">
+        <div id="renderingText" style="font-family:'DM Serif Display',serif;font-style:italic;font-size:1.4rem;color:var(--ink);">developing your photos…</div>
+        <div style="font-size:.75rem;color:var(--muted);" id="renderingCount"></div>
+      </div>
+    </div>
+  </div>
+  <div class="shot-progress" id="shotProgress"></div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="boothBackBtn">← back</button>
+    <button class="btn btn-primary" id="shootBtn">Start shooting</button>
+  </div>
+  <p style="font-size:.73rem;color:var(--muted);text-align:center;">6 photos will be taken automatically — smile!</p>
+</div>
+
+<div class="screen" id="screenReview">
+  <p style="font-size:.8rem;color:var(--muted);text-align:center;max-width:440px;">Choose your strip layout, then tap photos to include them. The number shows the order.</p>
+
+  <div class="layout-opts" id="layoutOpts"></div>
+
+  <div class="thumbnails" id="thumbsGrid"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="reviewBackBtn">← retake all</button>
+    <button class="btn btn-secondary" id="retakeSelectedBtn" style="display:none">↺ retake selected (0)</button>
+    <button class="btn btn-primary" id="reviewNextBtn" disabled>Style the strip →</button>
+  </div>
+</div>
+
+<div class="screen" id="screenStyle">
+  <div class="strip-builder">
+    <div class="strip-preview-wrap">
+      <div class="strip-canvas-wrap">
+        <canvas id="stripCanvas"></canvas>
+      </div>
+      <div id="swapPicker" style="display:none;position:absolute;background:#fff;border:1px solid var(--warm);border-radius:10px;padding:10px;gap:8px;flex-wrap:wrap;z-index:50;box-shadow:0 4px 20px rgba(44,36,32,0.12);"></div>
+    </div>
+    <div class="strip-controls">
+      <div class="ctrl-section">
+        <div class="ctrl-label">Strip color</div>
+        <div class="color-swatches" id="colorSwatches"></div>
+      </div>
+      <div class="ctrl-section">
+        <div class="ctrl-label">Border pattern</div>
+        <div class="pattern-opts" id="patternOpts"></div>
+      </div>
+      <div class="ctrl-section">
+        <div class="ctrl-label">Photo filter</div>
+        <div class="filter-opts" id="filterOpts"></div>
+      </div>
+      <div class="ctrl-section">
+        <div class="ctrl-label">Names label</div>
+        <div class="name-fields">
+          <input id="styleNameL" placeholder="Pat" maxlength="14">
+          <input id="styleNameR" placeholder="Kim" maxlength="14">
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start;">
+        <button class="btn btn-secondary" id="styleBackBtn">← back</button>
+        <button class="btn btn-primary" id="downloadBtn">Download ↓</button>
+        <button class="btn btn-secondary" id="startOverBtn" style="display:none">↺ start over</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  together — a virtual photo booth for long-distance love &nbsp;♡
+  <span style="margin-left:12px;font-size:.68rem;">
+    <a href="privacy.html" style="color:var(--muted);text-decoration:none;">Privacy</a>
+    &nbsp;·&nbsp;
+    <a href="terms.html" style="color:var(--muted);text-decoration:none;">Terms</a>
+  </span>
+</footer>
+
+<video id="vid" autoplay playsinline muted style="display:none"></video>
+<video id="remoteVid" autoplay playsinline style="display:none"></video>
+<canvas id="maskCanvas" style="display:none"></canvas>
+<canvas id="blurCanvas" style="display:none"></canvas>
+<canvas id="maskCanvasR" style="display:none"></canvas>
+<canvas id="blurCanvasR" style="display:none"></canvas>
+<canvas id="saveCanvas" style="display:none"></canvas>
+
+<div id="retakeWaitModal" style="display:none;position:fixed;inset:0;background:rgba(44,36,32,0.4);z-index:100;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:380px;width:90%;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;">
+    <h3 style="font-family:'DM Serif Display',serif;font-weight:400;font-size:1.2rem;">One moment…</h3>
+    <p id="retakeWaitMsg" style="font-size:.82rem;color:var(--muted);line-height:1.6;">Asking your partner if they want to retake…</p>
+    <button class="btn btn-secondary" id="retakeWaitCancel" style="width:100%;">Cancel request</button>
+  </div>
+</div>
+
+<div id="retakeAskModal" style="display:none;position:fixed;inset:0;background:rgba(44,36,32,0.4);z-index:100;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:380px;width:90%;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;">
+    <h3 style="font-family:'DM Serif Display',serif;font-weight:400;font-size:1.2rem;">Retake request</h3>
+    <p id="retakeAskMsg" style="font-size:.82rem;color:var(--muted);line-height:1.6;"></p>
+    <div style="display:flex;gap:10px;width:100%;">
+      <button class="btn btn-secondary" id="retakeAskDecline" style="flex:1">Decline</button>
+      <button class="btn btn-primary" id="retakeAskAccept" style="flex:1">Accept</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" style="display:none;position:fixed;inset:0;background:rgba(44,36,32,0.4);z-index:100;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:380px;width:90%;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;">
+    <h3 id="confirmTitle" style="font-family:'DM Serif Display',serif;font-weight:400;font-size:1.2rem;">End this session?</h3>
+    <p id="confirmMsg" style="font-size:.82rem;color:var(--muted);line-height:1.6;">All photos will be permanently deleted and cannot be recovered.</p>
+    <div style="display:flex;gap:10px;width:100%;">
+      <button class="btn btn-secondary" id="confirmCancel" style="flex:1">Keep photos</button>
+      <button class="btn btn-primary" id="confirmOk" style="flex:1;background:var(--rose);">Yes, delete all</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1/selfie_segmentation.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="state.js"></script>
+<script src="camera.js"></script>
+<script src="peer.js"></script>
+<script src="shoot.js"></script>
+<script src="review.js"></script>
+<script src="strip.js"></script>
+<script src="ui.js"></script>
+<script src="retake.js"></script>
+</body>
+</html>

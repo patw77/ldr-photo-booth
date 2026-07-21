@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy — Together</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .policy-wrap { max-width: 620px; margin: 0 auto; padding: 40px 20px 80px; }
+  .policy-wrap h1 { font-family: 'DM Serif Display', serif; font-style: italic; font-size: 1.8rem; font-weight: 400; color: var(--ink); margin-bottom: 6px; }
+  .policy-wrap h2 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; font-weight: 400; color: var(--ink); margin: 32px 0 8px; }
+  .policy-wrap p, .policy-wrap li { font-size: .88rem; color: var(--muted); line-height: 1.8; margin-bottom: 10px; }
+  .policy-wrap ul { padding-left: 20px; }
+  .policy-wrap .updated { font-size: .75rem; color: var(--blush); margin-bottom: 32px; }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--rose); text-decoration: none; margin-bottom: 32px; }
+  .highlight-box { background: var(--off); border: 1px solid var(--warm); border-radius: 10px; padding: 16px 20px; margin: 20px 0; }
+  .highlight-box p { margin: 0; color: var(--ink); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">to<span>ge</span>ther</div>
+  <div class="tagline">a photo booth for two — no matter the distance</div>
+</header>
+<div class="policy-wrap">
+  <a href="ldr-photobooth.html" class="back-link">← back to together</a>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated: July 2026</p>
+
+  <div class="highlight-box">
+    <p><strong>Short version:</strong> Together never stores, uploads, or has access to your photos or camera feed. Everything stays on your device.</p>
+  </div>
+
+  <h2>What we collect</h2>
+  <p>Together collects no personal data. We do not use cookies, analytics, or tracking of any kind.</p>
+  <p>Your photos and camera feed are processed entirely within your browser using JavaScript. They are never sent to any server we operate.</p>
+
+  <h2>How WebRTC works</h2>
+  <p>Together uses WebRTC to stream your camera feed directly to your partner's browser, peer-to-peer. To establish this connection, both browsers briefly contact a signaling server (hosted by us on Railway) to exchange connection details. This server sees:</p>
+  <ul>
+    <li>Your IP address (standard for any internet connection)</li>
+    <li>A temporary room code you generate</li>
+  </ul>
+  <p>The signaling server does not see your camera feed, your photos, or your name. Once the peer connection is established, all video data flows directly between the two browsers.</p>
+
+  <h2>Third-party services</h2>
+  <ul>
+    <li><strong>Vercel</strong> — hosts the Together web app. Vercel may log standard web traffic (IP addresses, page requests). See <a href="https://vercel.com/legal/privacy-policy" target="_blank" style="color:var(--rose);">Vercel's Privacy Policy</a>.</li>
+    <li><strong>Railway</strong> — hosts the WebRTC signaling server. See <a href="https://railway.app/legal/privacy" target="_blank" style="color:var(--rose);">Railway's Privacy Policy</a>.</li>
+    <li><strong>Google Fonts</strong> — loads the DM Sans and DM Serif Display fonts. See <a href="https://policies.google.com/privacy" target="_blank" style="color:var(--rose);">Google's Privacy Policy</a>.</li>
+    <li><strong>MediaPipe</strong> — the background removal model is loaded from jsDelivr CDN. No data is sent to Google or MediaPipe.</li>
+  </ul>
+
+  <h2>Your photos</h2>
+  <p>Photos taken in Together exist only in your browser's memory (JavaScript variables) for the duration of your session. They are permanently and automatically deleted when you close the tab, refresh the page, or end the session. There is no way for us to access, recover, or view your photos.</p>
+
+  <h2>Children's privacy</h2>
+  <p>Together is intended for users aged 13 and older. We do not knowingly collect any information from children under 13.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If we make material changes to this policy, we will update the date above. Continued use of Together after changes constitutes acceptance.</p>
+
+  <h2>Contact</h2>
+  <p>Questions? Reach out via the Together GitHub repository.</p>
+</div>
+<footer>
+  together — a virtual photo booth for long-distance love &nbsp;♡
+  <span style="margin-left:12px;font-size:.68rem;">
+    <a href="privacy.html" style="color:var(--muted);text-decoration:none;">Privacy</a>
+    &nbsp;·&nbsp;
+    <a href="terms.html" style="color:var(--muted);text-decoration:none;">Terms</a>
+  </span>
+</footer>
+</body>
+</html>
