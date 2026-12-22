@@ -355,6 +355,11 @@ document.getElementById('startOverBtn').addEventListener('click',()=>{
       + (askPartner ? ' Your partner will be asked to agree first.' : ''),
     ()=>{
       document.getElementById('startOverBtn').style.display='none';
+      clearTimeout(prepareTimer);
+      stripVersion++; // a build still in progress won't be kept
+      preparedStrip = null;
+      document.getElementById('saveModal').style.display = 'none';
+      document.getElementById('saveModalImg').removeAttribute('src');
       startRetakeFlow('all');
     }
   );
