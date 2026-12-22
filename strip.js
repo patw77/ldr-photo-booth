@@ -156,6 +156,9 @@ function setupSwapPicker(){
 }
 
 function renderStrip(){
+  stripVersion++;
+  clearTimeout(prepareTimer);
+  prepareTimer = setTimeout(prepareStripBlob, 400);
   const L = stripLayout(STRIP_PREVIEW_SCALE);
   stripCanvas.width  = L.SW;
   stripCanvas.height = L.SH;
@@ -266,34 +269,82 @@ document.getElementById('styleBackBtn').addEventListener('click',()=>{
   enterReview();
 });
 
-document.getElementById('downloadBtn').addEventListener('click',()=>{
+// The PNG is built ahead of the tap so navigator.share() still counts as user-initiated on iOS.
+let stripVersion = 0, prepareTimer = null, preparedStrip = null;
+
+function buildStripBlob(){
   const L = stripLayout(STRIP_DOWNLOAD_SCALE);
   const hiRes = document.createElement('canvas');
   hiRes.width = L.SW; hiRes.height = L.SH;
-  const hCtx = hiRes.getContext('2d');
-
   const imgs = state.selected.map(i=>{
     const img=new Image(); img.src=state.shots[i]; return img;
   });
-
-  let loaded=0;
-  imgs.forEach(img=>{
-    const onLoad=()=>{
-      loaded++;
-      if(loaded!==imgs.length) return;
-
-      drawStripToCanvas(hCtx, {...L, imgs});
-
-      const a=document.createElement('a');
-      a.href=hiRes.toDataURL('image/png');
-      a.download=`together-${Date.now()}.png`;
-      a.click();
-
-      document.getElementById('startOverBtn').style.display = 'inline-flex';
-    };
-    if(img.complete && img.naturalWidth) onLoad();
-    else img.onload=onLoad;
+  return Promise.all(imgs.map(img=>img.decode().catch(()=>{}))).then(()=>{
+    drawStripToCanvas(hiRes.getContext('2d'), {...L, imgs});
+    return new Promise((resolve, reject)=>hiRes.toBlob(b=>b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png'));
   });
+}
+
+function prepareStripBlob(){
+  const version = stripVersion;
+  buildStripBlob().then(blob=>{ if(version===stripVersion) preparedStrip = {version, blob}; }).catch(()=>{});
+}
+
+function isTouchDevice(){
+  return matchMedia('(hover: none) and (pointer: coarse)').matches
+    || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+}
+
+function isInAppBrowser(){
+  return /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|musical_ly|TikTok/i.test(navigator.userAgent);
+}
+
+function stripSaved(){
+  document.getElementById('startOverBtn').style.display = 'inline-flex';
+}
+
+function showSaveOverlay(blob){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    document.getElementById('saveModalImg').src = reader.result;
+    document.getElementById('saveModal').style.display = 'flex';
+    stripSaved();
+  };
+  reader.readAsDataURL(blob);
+}
+
+function saveStrip(blob){
+  const name = `together-${Date.now()}.png`;
+  if(isInAppBrowser()){ showSaveOverlay(blob); return; }
+
+  const file = new File([blob], name, {type:'image/png'});
+  if(isTouchDevice() && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file]}).then(stripSaved, err=>{
+      if(err && err.name==='AbortError') return;
+      showSaveOverlay(blob);
+    });
+    return;
+  }
+
+  if(!('download' in HTMLAnchorElement.prototype)){ showSaveOverlay(blob); return; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  stripSaved();
+}
+
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  if(preparedStrip && preparedStrip.version===stripVersion){ saveStrip(preparedStrip.blob); return; }
+  buildStripBlob().then(saveStrip).catch(()=>showToast("Couldn't create the image. Please try again."));
+});
+
+document.getElementById('saveModalClose').addEventListener('click',()=>{
+  document.getElementById('saveModal').style.display = 'none';
+  document.getElementById('saveModalImg').removeAttribute('src');
 });
 
 document.getElementById('startOverBtn').addEventListener('click',()=>{
