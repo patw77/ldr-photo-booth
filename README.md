@@ -10,16 +10,16 @@ A web-based photo booth for long-distance couples — take photos together in re
 - **6-shot auto sequence** — pick your interval, hit start, and the booth counts down and fires six shots automatically. No one has to play photographer.
 - **Collaborative review** — after the shoot, both people review the same set together. Either person can mark a shot for retake, request one, and accept or decline the other's request. Nobody moves on to styling until you're both ready.
 - **Photo strip builder** — choose a 3, 4, or 6 photo layout, crop each slot individually, and style the strip with filters, color swatches, and border patterns.
-- **Background replacement** — swap the background on captured photos after the shoot, so a messy room doesn't ruin a good picture.
+- **Live background removal** — while you're in the booth, both camera feeds have their background removed in real time and replaced with plain white, so you both appear on the same clean backdrop in every shot.
 - **High-res download** — export the finished strip at full resolution.
-- **Privacy first** — camera streams go directly between the two browsers and are never stored on a server. Consent screen up front, with terms and privacy policy pages.
+- **Privacy first** — camera streams travel over encrypted WebRTC, peer-to-peer whenever possible (through an encrypted relay only when a direct connection isn't possible), and are never stored on a server. Consent screen up front, with terms and privacy policy pages.
 
 ## Tech stack
 
 - **Frontend:** vanilla HTML, CSS, and JavaScript — no framework, no build step
-- **Real-time:** PeerJS / WebRTC for peer-to-peer camera streaming, with a small Node.js PeerJS signaling server
-- **Image processing:** MediaPipe Selfie Segmentation for background replacement, Canvas API for compositing and export
-- **Hosting:** Vercel (frontend), Railway (signaling server)
+- **Real-time:** PeerJS / WebRTC for camera streaming, using the free PeerJS Cloud server for signaling and TURN relay
+- **Image processing:** MediaPipe Selfie Segmentation for live background removal, Canvas API for compositing and export
+- **Hosting:** Vercel (frontend); signaling and TURN relay via the free PeerJS Cloud service
 
 ## Project structure
 
@@ -49,13 +49,7 @@ There's no build step — serve the folder with any static server:
 npx serve .
 ```
 
-You'll need a PeerJS signaling server for the connection to work. Run one locally:
-
-```bash
-npx peerjs --port 9000 --key peerjs --path /
-```
-
-Then point the peer config in `peer.js` at your local server. Camera access requires HTTPS or `localhost`.
+The app connects through the free PeerJS Cloud server by default, so you don't need to run your own signaling server. Camera access requires HTTPS or `localhost`.
 
 ## Status
 

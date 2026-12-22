@@ -1,15 +1,4 @@
-const PEER_CONFIG = {
-  host: 'ldr-photo-booth-production.up.railway.app',
-  port: 443,
-  path: '/together',
-  secure: true,
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-    ]
-  }
-};
+const PEER_CONFIG = {};
 
 function readNames(){
   state.nameL = document.getElementById('setupNameL').value || 'You';
@@ -67,10 +56,68 @@ function clearRoomTimeout(){
   if(roomTimeoutId){ clearTimeout(roomTimeoutId); roomTimeoutId=null; }
 }
 
-function wirePeerCommonEvents(){
-  state.peer.on('error', err=>{
+function showRoomError(text){
+  const bar=document.getElementById('roomStatus');
+  bar.style.display='flex';
+  bar.className='status-bar';
+  document.getElementById('roomDot').classList.remove('spin');
+  document.getElementById('roomStatusText').textContent=text;
+}
+
+function peerErrorMessage(type){
+  switch(type){
+    case 'peer-unavailable':
+      return 'Room not found — check the code and try again.';
+    case 'network':
+    case 'server-error':
+    case 'socket-error':
+    case 'socket-closed':
+      return "Can't reach the connection server — please try again in a moment.";
+    case 'unavailable-id':
+      return 'That room code is already taken — please create a new room.';
+    default:
+      return 'Something went wrong while connecting — please try again.';
+  }
+}
+
+const RECOVERABLE_PEER_ERRORS = [
+  'peer-unavailable', 'network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id'
+];
+
+// Tear down a peer that failed before a partner connected and put the
+// setup screen back so the user can retry. The error message stays visible.
+function recoverFromPeerError(message){
+  clearRoomTimeout();
+  const failed = state.peer;
+  state.peer = null;   // handlers check this, so late events from `failed` are ignored
+  state.conn = null;
+  state.call = null;
+  if(failed && !failed.destroyed) failed.destroy();
+
+  document.getElementById('roomCodeDisplay').style.display='none';
+  if(state.isHost){
+    document.getElementById('joinRoomForm').style.display='none';
+    document.getElementById('roomChoice').style.display='flex';
+  } else {
+    document.getElementById('roomChoice').style.display='none';
+    document.getElementById('joinRoomForm').style.display='flex'; // code input keeps its value
+  }
+  showRoomError(message);
+}
+
+function wirePeerCommonEvents(peer){
+  peer.on('error', err=>{
+    if(peer !== state.peer) return; // stale peer from an earlier attempt
     console.error('Peer error:', err);
-    if(!state.remoteConnected) showRoomStatus('Connection error ('+err.type+') — check the code and try again.');
+    if(state.remoteConnected) return;
+    const message = peerErrorMessage(err.type);
+    const partnerLinked = !!(state.conn && state.conn.open);
+    const onSetup = document.getElementById('screenSetup').classList.contains('active');
+    if(RECOVERABLE_PEER_ERRORS.includes(err.type) && !partnerLinked && onSetup){
+      recoverFromPeerError(message);
+    } else {
+      showRoomError(message);
+    }
   });
 }
 
@@ -203,15 +250,18 @@ document.getElementById('createRoomBtn').addEventListener('click', async ()=>{
   document.getElementById('roomCodeDisplay').style.display='block';
   showRoomStatus('Share this code — waiting for them to join…');
 
-  state.peer = new Peer(`together-${state.roomCode}`, PEER_CONFIG);
-  wirePeerCommonEvents();
+  const peer = new Peer(`together-${state.roomCode}`, PEER_CONFIG);
+  state.peer = peer;
+  wirePeerCommonEvents(peer);
 
-  state.peer.on('connection', conn=>{
+  peer.on('connection', conn=>{
+    if(peer !== state.peer) return;
     wireDataConnection(conn);
     conn.on('open', clearRoomTimeout);
   });
 
-  state.peer.on('call', call=>{
+  peer.on('call', call=>{
+    if(peer !== state.peer) return;
     clearRoomTimeout();
     call.answer(state.localStream);
     wireCall(call);
@@ -245,16 +295,22 @@ document.getElementById('joinConnectBtn').addEventListener('click', async ()=>{
   state.isHost = false;
   showRoomStatus('Connecting to room '+code+'…');
 
-  state.peer = new Peer(PEER_CONFIG);
-  wirePeerCommonEvents();
+  const peer = new Peer(PEER_CONFIG);
+  state.peer = peer;
+  wirePeerCommonEvents(peer);
 
-  state.peer.on('open', ()=>{
-    const conn = state.peer.connect(`together-${code}`);
+  peer.on('open', ()=>{
+    if(peer !== state.peer) return;
+    const conn = peer.connect(`together-${code}`);
     wireDataConnection(conn);
     conn.on('open', ()=>{
-      const call = state.peer.call(`together-${code}`, state.localStream);
+      if(peer !== state.peer) return;
+      const call = peer.call(`together-${code}`, state.localStream);
       wireCall(call);
     });
-    conn.on('error', ()=>{ showRoomStatus('Could not reach that room code.'); });
+    conn.on('error', ()=>{
+      if(peer !== state.peer) return;
+      showRoomError('Could not reach that room code.');
+    });
   });
 });
