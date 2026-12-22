@@ -80,7 +80,7 @@ function setupSwapPicker(){
   const canvas = stripCanvas;
   const picker = document.getElementById('swapPicker');
 
-  canvas.addEventListener('mousemove', e=>{
+  function slotAt(e){
     const rect = canvas.getBoundingClientRect();
     const scaleY = canvas.height / rect.height;
     const scaleX = canvas.width / rect.width;
@@ -88,40 +88,40 @@ function setupSwapPicker(){
     const {PAD,GAP,COLS,PHOTO_W,PHOTO_H} = stripLayout(STRIP_PREVIEW_SCALE);
     const mx = (e.clientX-rect.left)*scaleX;
     const my = (e.clientY-rect.top)*scaleY;
-
-    let hoveredSlot = -1;
     for(let i=0;i<n;i++){
       const col = COLS===2?i%2:0;
       const row = COLS===2?Math.floor(i/2):i;
       const x=PAD+col*(PHOTO_W+GAP);
       const y=PAD+row*(PHOTO_H+GAP);
-      if(mx>=x&&mx<=x+PHOTO_W&&my>=y&&my<=y+PHOTO_H){
-        hoveredSlot=i; break;
-      }
+      if(mx>=x&&mx<=x+PHOTO_W&&my>=y&&my<=y+PHOTO_H) return i;
     }
+    return -1;
+  }
 
+  canvas.addEventListener('mousemove', e=>{
+    const hoveredSlot = slotAt(e);
     if(hoveredSlot>-1){
       canvas.style.cursor='pointer';
-      canvas.dataset.hovered=hoveredSlot;
     } else {
       canvas.style.cursor='default';
-      canvas.dataset.hovered='';
       picker.style.display='none';
     }
   });
 
   canvas.addEventListener('click', e=>{
-    const slot = parseInt(canvas.dataset.hovered);
-    if(isNaN(slot)||slot<0) return;
+    const slot = slotAt(e);
+    if(slot<0) return;
 
+    // read before showing: an overflowing picker widens the mobile layout viewport
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
     picker.innerHTML='';
     picker.style.display='flex';
 
     const rect = canvas.getBoundingClientRect();
     const wrap = document.querySelector('.strip-preview-wrap');
     const wrapRect = wrap.getBoundingClientRect();
-    picker.style.top = (e.clientY - wrapRect.top + 8)+'px';
-    picker.style.left = (rect.right - wrapRect.left + 8)+'px';
+    const top = e.clientY - wrapRect.top + 8;
+    const left = rect.right - wrapRect.left + 8;
 
     state.shots.forEach((url, shotIdx)=>{
       const img = document.createElement('img');
@@ -135,6 +135,17 @@ function setupSwapPicker(){
       });
       picker.appendChild(img);
     });
+
+    picker.style.top = top+'px';
+    picker.style.left = left+'px';
+    const M = 8, p = picker.getBoundingClientRect();
+    let dx = 0, dy = 0;
+    if(p.right > vw-M) dx = vw-M-p.right;
+    if(p.left+dx < M) dx = M-p.left;
+    if(p.bottom > vh-M) dy = vh-M-p.bottom;
+    if(p.top+dy < M) dy = M-p.top;
+    picker.style.top = (top+dy)+'px';
+    picker.style.left = (left+dx)+'px';
   });
 
   document.addEventListener('click', e=>{
@@ -168,6 +179,21 @@ function renderStrip(){
   });
 }
 
+// Measured at one fixed size so preview and download choose the same fit.
+function textUnits(ctx, text, size){
+  ctx.font=`500 ${size*10}px DM Sans,sans-serif`;
+  return ctx.measureText(text).width/10;
+}
+
+function fitNames(ctx, text, maxW){
+  for(let size=9; size>=6; size-=0.25){
+    if(textUnits(ctx,text,size)<=maxW) return {text,size};
+  }
+  let t=text;
+  while(t.length>1 && textUnits(ctx,t+'...',6)>maxW) t=t.slice(0,-1);
+  return {text:t.trimEnd()+'...',size:6};
+}
+
 function drawStripToCanvas(ctx, {SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,imgs,scale=1}){
   ctx.fillStyle=state.stripColor; ctx.fillRect(0,0,SW,SH);
   drawPattern(ctx,SW,SH,state.stripColor,scale);
@@ -186,12 +212,16 @@ function drawStripToCanvas(ctx, {SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,img
   const nL=document.getElementById('styleNameL').value||state.nameL;
   const nR=document.getElementById('styleNameR').value||state.nameR;
   const isDark=state.stripColor==='#1a1a1a';
-  ctx.font=`500 ${9*scale}px DM Sans,sans-serif`;
+  const date=new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'});
+  const maxNamesW=(SW-PAD*2)/scale-textUnits(ctx,date,9)-6;
+  const names=fitNames(ctx,nL+' × '+nR,maxNamesW);
   ctx.fillStyle=isDark?'rgba(255,255,255,0.5)':'rgba(44,36,32,0.38)';
   ctx.textBaseline='middle';
-  ctx.fillText(nL+' × '+nR,PAD,fy+11*scale);
+  ctx.font=`500 ${names.size*scale}px DM Sans,sans-serif`;
+  ctx.fillText(names.text,PAD,fy+11*scale);
+  ctx.font=`500 ${9*scale}px DM Sans,sans-serif`;
   ctx.textAlign='right';
-  ctx.fillText(new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),SW-PAD,fy+11*scale);
+  ctx.fillText(date,SW-PAD,fy+11*scale);
   ctx.font=`500 ${6*scale}px DM Sans,sans-serif`;
   ctx.textAlign='center';
   ctx.fillText(STRIP_CREDIT,SW/2,fy+24*scale);
