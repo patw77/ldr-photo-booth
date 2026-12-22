@@ -105,7 +105,10 @@ header{width:100%;text-align:center;padding:24px 24px 12px;border-bottom:1px sol
 .name-fields input{font-family:'DM Sans',sans-serif;font-size:.8rem;border:1.5px solid var(--warm);border-radius:7px;padding:7px 11px;color:var(--ink);background:var(--white);outline:none;flex:1;}
 .name-fields input:focus{border-color:var(--blush);}
 
-footer{padding:18px;font-size:.7rem;color:var(--muted);text-align:center;border-top:1px solid var(--warm);width:100%;margin-top:auto;}
+footer{padding:18px;font-size:.7rem;color:var(--muted);text-align:center;border-top:1px solid var(--warm);width:100%;margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;}
+footer a{color:var(--muted);text-decoration:none;}
+.footer-links{font-size:.68rem;display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;}
+.footer-group{white-space:nowrap;}
 
 #camLive{
   position:fixed;top:14px;right:16px;z-index:200;

@@ -4,6 +4,25 @@ const COLORS=[
 ];
 const PATTERNS=['none','dots','hearts','stars'];
 const FILTERS=['none','warm','cool','b&w','faded'];
+const STRIP_CREDIT='made by patw77';
+const STRIP_FOOTER_H=32;
+const STRIP_PREVIEW_SCALE=2;
+const STRIP_DOWNLOAD_SCALE=5;
+
+function stripLayout(scale){
+  const n = state.layout;
+  const is6 = n===6;
+  const SW      = (is6 ? 280 : 160) * scale;
+  const PAD     = 8 * scale;
+  const GAP     = 4 * scale;
+  const COLS    = is6 ? 2 : 1;
+  const ROWS    = is6 ? 3 : n;
+  const PHOTO_W = is6 ? Math.floor((SW - PAD*2 - GAP)/2) : SW - PAD*2;
+  const PHOTO_H = Math.round(PHOTO_W * 9/16);
+  const FOOTER_H = STRIP_FOOTER_H * scale;
+  const SH = PAD + ROWS*(PHOTO_H+GAP) - GAP + PAD + FOOTER_H;
+  return {SW,SH,PAD,GAP,COLS,ROWS,PHOTO_W,PHOTO_H,FOOTER_H,scale};
+}
 
 function buildStyleScreen(){
   const cs=document.getElementById('colorSwatches'); cs.innerHTML='';
@@ -66,11 +85,7 @@ function setupSwapPicker(){
     const scaleY = canvas.height / rect.height;
     const scaleX = canvas.width / rect.width;
     const n = state.layout;
-    const is6 = n===6;
-    const SW = is6?280:160, PAD=16, GAP=8;
-    const COLS = is6?2:1, ROWS = is6?3:n;
-    const PHOTO_W = is6 ? Math.floor((SW-PAD*2-GAP)/2) : SW-PAD*2;
-    const PHOTO_H = Math.round(PHOTO_W*9/16);
+    const {PAD,GAP,COLS,PHOTO_W,PHOTO_H} = stripLayout(STRIP_PREVIEW_SCALE);
     const mx = (e.clientX-rect.left)*scaleX;
     const my = (e.clientY-rect.top)*scaleY;
 
@@ -130,45 +145,27 @@ function setupSwapPicker(){
 }
 
 function renderStrip(){
-  const n = state.layout;
-  const is6 = n===6;
-  const SCALE = 2;
-  const SW      = (is6 ? 280 : 160) * SCALE;
-  const PAD     = 8 * SCALE;
-  const GAP     = 4 * SCALE;
-  const COLS    = is6 ? 2 : 1;
-  const ROWS    = is6 ? 3 : n;
-  const PHOTO_W = is6
-    ? Math.floor((SW - PAD*2 - GAP) / 2)
-    : SW - PAD*2;
-  const PHOTO_H = Math.round(PHOTO_W * 9/16);
-  const FOOTER_H = 22 * SCALE;
-  const SH = PAD + ROWS*(PHOTO_H+GAP) - GAP + PAD + FOOTER_H;
-
-  stripCanvas.width  = SW;
-  stripCanvas.height = SH;
-  stripCanvas.style.width  = (SW/SCALE)+'px';
-  stripCanvas.style.height = (SH/SCALE)+'px';
+  const L = stripLayout(STRIP_PREVIEW_SCALE);
+  stripCanvas.width  = L.SW;
+  stripCanvas.height = L.SH;
+  stripCanvas.style.width  = (L.SW/L.scale)+'px';
+  stripCanvas.style.height = (L.SH/L.scale)+'px';
 
   stCtx.fillStyle = state.stripColor;
-  stCtx.fillRect(0,0,SW,SH);
-  drawPattern(stCtx, SW, SH, state.stripColor, SCALE);
+  stCtx.fillRect(0,0,L.SW,L.SH);
+  drawPattern(stCtx, L.SW, L.SH, state.stripColor, L.scale);
 
   const imgs = state.selected.map(i=>{
     const img=new Image(); img.src=state.shots[i]; return img;
   });
 
   let loaded=0;
-  if(imgs.length===0){ finalizeStrip(SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,ROWS,[],SCALE); return; }
+  if(imgs.length===0){ drawStripToCanvas(stCtx, {...L, imgs:[]}); return; }
   imgs.forEach(img=>{
-    const onLoad=()=>{ loaded++; if(loaded===imgs.length) finalizeStrip(SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,ROWS,imgs,SCALE); };
+    const onLoad=()=>{ loaded++; if(loaded===imgs.length) drawStripToCanvas(stCtx, {...L, imgs}); };
     if(img.complete && img.naturalWidth) onLoad();
     else img.onload=onLoad;
   });
-}
-
-function finalizeStrip(SW,SH,PAD,GAP,PW,PH,FOOTER_H,COLS,ROWS,imgs,SCALE){
-  drawStripToCanvas(stCtx, {SW,SH,PAD,GAP,PHOTO_W:PW,PHOTO_H:PH,FOOTER_H,COLS,imgs,scale:SCALE});
 }
 
 function drawStripToCanvas(ctx, {SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,imgs,scale=1}){
@@ -192,9 +189,12 @@ function drawStripToCanvas(ctx, {SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,img
   ctx.font=`500 ${9*scale}px DM Sans,sans-serif`;
   ctx.fillStyle=isDark?'rgba(255,255,255,0.5)':'rgba(44,36,32,0.38)';
   ctx.textBaseline='middle';
-  ctx.fillText(nL+' × '+nR,PAD,fy+FOOTER_H/2);
+  ctx.fillText(nL+' × '+nR,PAD,fy+11*scale);
   ctx.textAlign='right';
-  ctx.fillText(new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),SW-PAD,fy+FOOTER_H/2);
+  ctx.fillText(new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),SW-PAD,fy+11*scale);
+  ctx.font=`500 ${6*scale}px DM Sans,sans-serif`;
+  ctx.textAlign='center';
+  ctx.fillText(STRIP_CREDIT,SW/2,fy+24*scale);
   ctx.textAlign='left';
 }
 
@@ -237,21 +237,9 @@ document.getElementById('styleBackBtn').addEventListener('click',()=>{
 });
 
 document.getElementById('downloadBtn').addEventListener('click',()=>{
-  const SCALE = 5;
-  const n = state.layout;
-  const is6 = n===6;
-  const SW      = (is6 ? 280 : 160) * SCALE;
-  const PAD     = 8 * SCALE;
-  const GAP     = 4 * SCALE;
-  const COLS    = is6 ? 2 : 1;
-  const ROWS    = is6 ? 3 : n;
-  const PHOTO_W = is6 ? Math.floor((SW - PAD*2 - GAP)/2) : SW - PAD*2;
-  const PHOTO_H = Math.round(PHOTO_W * 9/16);
-  const FOOTER_H = 22 * SCALE;
-  const SH = PAD + ROWS*(PHOTO_H+GAP) - GAP + PAD + FOOTER_H;
-
+  const L = stripLayout(STRIP_DOWNLOAD_SCALE);
   const hiRes = document.createElement('canvas');
-  hiRes.width = SW; hiRes.height = SH;
+  hiRes.width = L.SW; hiRes.height = L.SH;
   const hCtx = hiRes.getContext('2d');
 
   const imgs = state.selected.map(i=>{
@@ -264,7 +252,7 @@ document.getElementById('downloadBtn').addEventListener('click',()=>{
       loaded++;
       if(loaded!==imgs.length) return;
 
-      drawStripToCanvas(hCtx, {SW,SH,PAD,GAP,PHOTO_W,PHOTO_H,FOOTER_H,COLS,imgs,scale:SCALE});
+      drawStripToCanvas(hCtx, {...L, imgs});
 
       const a=document.createElement('a');
       a.href=hiRes.toDataURL('image/png');
