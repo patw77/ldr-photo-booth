@@ -231,7 +231,7 @@ function applyFilter(ctx, W, H, filter){
 }
 
 document.getElementById('styleBackBtn').addEventListener('click',()=>{
-  // camera stays off here — it only comes back through a retake handshake or a new shoot
+  // camera stays off; only a retake handshake or a new shoot turns it back on
   setLocalPhase('review');
   enterReview();
 });

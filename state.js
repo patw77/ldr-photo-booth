@@ -1,6 +1,3 @@
-const RETAKE_TRACE = false; // flip to true to log the retake handshake/capture path
-function rtrace(...args){ if(RETAKE_TRACE) console.log('[retake-trace]', ...args); }
-
 const state = {
   nameL:'', nameR:'', interval:3,
   modelReady:false, cameraOn:false,

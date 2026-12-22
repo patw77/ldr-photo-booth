@@ -19,7 +19,7 @@ function handlePhaseMessage(phase){
     pill.style.display = 'block';
     pill.style.background = '#f0f4ff';
     pill.style.color = '#6a7ba8';
-    pill.textContent = `${state.nameR||'They'} is styling their strip ✨`;
+    pill.textContent = `${state.nameR||'They'} is styling their strip`;
   } else if(state.remoteConnected){
     pill.style.display = 'block';
     pill.style.background = '#edf5ef';
@@ -47,7 +47,7 @@ function resetForReshoot(){
 async function startRetakeFlow(mode, indices=[]){
   if(state.retake.status!=='idle' || state.isShooting) return;
 
-  // no partner channel (demo mode / after disconnect) — run locally
+  // no partner connection (demo or disconnected): run locally
   if(!(state.conn && state.conn.open)){
     try { await getLocalStream(); }
     catch(e){ showToast('Camera unavailable — please allow access and try again.'); return; }
@@ -86,7 +86,7 @@ function handleRetakeRequest(msg){
     indices:(msg.indices||[]).slice(), returnPhase:state.localPhase,
     localReady:false, remoteReady:false, goPending:false, timeoutId:null };
   if(state.localPhase==='review'){
-    acceptRetake(); // both still reviewing — no consent prompt needed
+    acceptRetake(); // both still reviewing, so no consent prompt needed
   } else {
     showRetakeAsk(msg.mode, state.retake.indices);
   }
@@ -148,7 +148,6 @@ function tryStartRetake(){
   if(r.status!=='arming' || !r.localReady || !r.remoteReady) return;
   if(!state.remoteConnected) return;
   if(r.role!=='requester') return;
-  rtrace('GO sent', {id:r.activeId, indices:r.indices.slice()});
   retakeSend({ type:'RETAKE_GO', id:r.activeId });
   beginRetakeRun();
 }
@@ -163,17 +162,13 @@ function handleRetakeReady(msg){
 
 function handleRetakeGo(msg){
   const r = state.retake;
-  rtrace('GO received', {msgId:msg.id, activeId:r.activeId, status:r.status,
-    storedIndices:r.indices.slice(), remoteConnected:state.remoteConnected});
   if(msg.id!==r.activeId || r.status!=='arming') return;
-  if(!state.remoteConnected){ r.goPending = true; rtrace('GO deferred — waiting for stream'); return; } // start once the stream arrives
+  if(!state.remoteConnected){ r.goPending = true; return; } // start once the stream arrives
   beginRetakeRun();
 }
 
 function beginRetakeRun(){
   const r = state.retake;
-  rtrace('beginRetakeRun', {role:r.role, mode:r.mode,
-    indices:r.indices.slice(), returnPhase:r.returnPhase});
   clearTimeout(r.timeoutId); r.timeoutId = null;
   r.status = 'running';
   hideRetakeWait(); hideRetakeAsk();

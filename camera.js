@@ -215,7 +215,7 @@ function updateRemotePlaceholder(){
     phText.textContent='Their camera';
     ph.style.display='none';
   } else if(state.remotePhase==='styling'){
-    phText.textContent='Styling their strip ✨';
+    phText.textContent='Styling their strip';
     ph.style.display='flex';
   } else {
     phText.textContent='Waiting for them to reconnect…';

@@ -6,8 +6,7 @@ function buildReviewScreen(){
   enterReview();
 }
 
-// single entry point for the review screen — always rebuilds thumbs from
-// state.shots so no caller can land on stale thumbnails
+// Single entry point for review. Rebuilds thumbs from state.shots so no caller sees stale ones.
 function enterReview(){
   buildThumbs();
   updateThumbUI();
@@ -87,7 +86,6 @@ function buildLayoutOpts(){
 }
 
 function buildThumbs(){
-  rtrace('buildThumbs rebuilding from state.shots', state.shots.map(s=>s.length));
   const wrap=document.getElementById('thumbsGrid'); wrap.innerHTML='';
   state.shots.forEach((url,i)=>{
     const t=document.createElement('div'); t.className='thumb'; t.dataset.i=i;

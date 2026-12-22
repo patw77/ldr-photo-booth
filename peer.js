@@ -84,12 +84,11 @@ const RECOVERABLE_PEER_ERRORS = [
   'peer-unavailable', 'network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id'
 ];
 
-// Tear down a peer that failed before a partner connected and put the
-// setup screen back so the user can retry. The error message stays visible.
+// Reset after a connection error so the user can retry. The error stays visible.
 function recoverFromPeerError(message){
   clearRoomTimeout();
   const failed = state.peer;
-  state.peer = null;   // handlers check this, so late events from `failed` are ignored
+  state.peer = null; // handlers check this, so late events from the old peer are ignored
   state.conn = null;
   state.call = null;
   if(failed && !failed.destroyed) failed.destroy();
@@ -221,7 +220,7 @@ function onRemoteDisconnected(){
     pill.style.display = 'block';
     pill.style.background = '#f0f4ff';
     pill.style.color = '#6a7ba8';
-    pill.textContent = `${state.nameR||'They'} is styling their strip ✨`;
+    pill.textContent = `${state.nameR||'They'} is styling their strip`;
     return;
   }
   if(state.localPhase==='styling') return; // we closed the call ourselves

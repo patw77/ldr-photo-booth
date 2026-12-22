@@ -145,7 +145,6 @@ async function runRetakeSequence(indices, returnPhase='review'){
     sCtx.fillStyle='#fff'; sCtx.fillRect(0,0,W,H);
     sCtx.drawImage(boothCanvas,0,0);
     state.shots[indices[i]] = saveCanvas.toDataURL('image/jpeg',0.92);
-    rtrace('captured', {slot:indices[i], bytes:state.shots[indices[i]].length});
     if(i<indices.length-1) await sleep(state.interval*1000);
   }
   state.isShooting = false;
@@ -153,16 +152,13 @@ async function runRetakeSequence(indices, returnPhase='review'){
   document.getElementById('boothBackBtn').disabled = false;
   state.retakeIndices = [];
   await refineShots(indices);
-  rtrace('refined', indices.map(i=>({slot:i, bytes:state.shots[i].length})));
   if(returnPhase==='styling'){
     // partner-consented retake: back to the strip builder with styling work intact
-    rtrace('return path: styling — renderStrip()');
     setLocalPhase('styling');
     stopLocalCamera();
     showScreen('screenStyle');
     renderStrip();
   } else {
-    rtrace('return path: review — enterReview()');
     setLocalPhase('review');
     enterReview();
   }
